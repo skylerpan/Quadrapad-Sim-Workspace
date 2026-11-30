@@ -43,6 +43,7 @@ livox = { cmd = "colcon --log-base build/livox/log build --base-paths docker/liv
 test = { cmd = "bash -c 'source build/livox/install/local_setup.bash && python -m pytest -q'", depends-on = ["livox"], env = { PYTEST_DISABLE_PLUGIN_AUTOLOAD = "1" } }   # autoload off as in docker/Dockerfile: launch_testing's plugin breaks new pytest
 sim = { cmd = "packaging/quadsim", depends-on = ["livox"] }
 bundle = "packaging/build_bundle.sh"
+release = "packaging/make_release.sh"   # after bundle: the .run + manuals + compose in one tar.gz
 
 [feature.quality.dependencies]
 pytest = "*"
