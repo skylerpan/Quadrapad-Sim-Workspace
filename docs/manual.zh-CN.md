@@ -6,7 +6,7 @@
 
 ## 1. 内容与要求
 
-`.run` 文件内含 ROS 2 Humble（RoboStack）、MuJoCo、仿真器、场景构建工具、G23 控制器（`robotdog_control` 及其模型、ONNX Runtime）、livox `CustomMsg` 包，以及两个构建好的场景。
+`.run` 文件内含 ROS 2 Humble（RoboStack）、MuJoCo、仿真器、场景构建工具、G23 控制器（`robotdog_control` 及其模型、ONNX Runtime）、livox `CustomMsg` 包，以及四个构建好的场景。
 
 | 要求 | 内容 |
 |---|---|
@@ -26,7 +26,7 @@ chmod +x quadsim-<ver>-linux-aarch64.run
 
 <img src="img/tui.gif" width="800" alt="TUI：Settings 表单、Run 表单、仿真启动、Build 表单">
 
-*这段 GIF 是在源码 checkout 上录制的，所以画面中有打包版没有附带的场景。*
+*这段 GIF 是在源码 checkout 上录制的（Docker 后端）；打包版的菜单相同，命令则是直接运行。*
 
 ## 3. 功能一览
 
@@ -138,6 +138,7 @@ Spawn（出生点）：*Config default*（`config/sim.yaml`）、*Scene default*
 ./quadsim-<ver>.run                                              # 默认：G23、scenes/dp、web viewer 在 8755
 ./quadsim-<ver>.run --scene scenes/dp_bt_s16 robot.behavior=rl_him robot.collision_pool=512 robot.collision_margin=0.4
 ./quadsim-<ver>.run --scene scenes/dp robot.type=ideal ros.publish_gt_tf=true
+./quadsim-<ver>.run --scene scenes/osm_tucheng spawn=null gnss.rtk=true      # 户外 GNSS 场景，用场景自己的出生点
 ./quadsim-<ver>.run --no-web --duration 60 --rtf 0               # 无界面、运行 60 秒仿真时间、全速
 ./quadsim-<ver>.run shell ros2 topic hz /robot01/livox/lidar
 ```
@@ -160,6 +161,8 @@ Spawn（出生点）：*Config default*（`config/sim.yaml`）、*Scene default*
 |---|---|
 | `scenes/dp` | dp 大楼的扫描，0.2 m 体素；默认场景 |
 | `scenes/dp_bt_s16` | 同一栋大楼，0.1 m，加上 16 cm 的合成楼梯；请搭配 `rl_him` 与楼梯碰撞预设 |
+| `scenes/osm_tucheng` | 取自 OpenStreetMap 的街道与建筑物，半边长 1 km，自带 GNSS datum。它有自己的坐标系：命令行要加 `spawn=null`（TUI 会自动选 *Scene default*） |
+| `scenes/osm_tucheng_dp` | 同一块 OpenStreetMap 区域围绕在 dp 扫描周围，使用 dp 的坐标系，自带 GNSS datum |
 
 **GNSS 在这里如何工作。** GNSS 不是按场景开关的功能。接收机在每个场景都会工作，并发布 `/robot01/gnss/fix` 与 `/robot01/gnss/fix_velocity`。场景之间的差别有两点：
 
@@ -172,14 +175,15 @@ Spawn（出生点）：*Config default*（`config/sim.yaml`）、*Scene default*
 |---|---|---|---|---|
 | `scenes/dp` | 是 | 配置文件（dp 的真实位置） | 默认出生点（室内）**没有 fix**；出生点 `gate`（室外）有 fix | 有限：在门口室外，或勾选 *sky always open* |
 | `scenes/dp_bt_s16` | 是 | 配置文件（与 `dp` 同坐标系） | 默认出生点**没有 fix**；出生点 `gate` 有 fix | 有限，同 `dp` |
-| OpenStreetMap 场景，标记 `[geo]` | 否，要在 TUI 自建 | 自带，取自输入的中心点 | 开阔街道有 fix，靠近建筑物或在建筑物下会被遮挡 | **是：户外 GNSS 场景** |
-| OpenStreetMap 围绕扫描场景，标记 `[geo]` | 否，要在 TUI 自建 | 自带，对齐扫描 | 室外有 fix，室内没有 | **是：室内外切换** |
+| `scenes/osm_tucheng` `[geo]` | 是 | 自带 | 场景出生点（开阔街道）**有 fix** | **是：户外 GNSS 场景** |
+| `scenes/osm_tucheng_dp` `[geo]` | 是 | 自带，对齐 dp 扫描 | 默认出生点（dp 室内）**没有 fix**；出生点 `gate` 有 fix | **是：室内外切换** |
+| 自建的 OpenStreetMap 场景，标记 `[geo]` | 否，要在 TUI 自建 | 自带，取自输入的中心点 | 开阔街道有 fix，靠近建筑物或在建筑物下会被遮挡 | 是 |
 | 自己的地图文件 | 否，要在 TUI 自建 | 配置文件（dp 的位置） | 视屋顶而定 | 地图要在 dp 的坐标系，经纬度才有意义 |
 | 合成斜坡 | 否，要在 TUI 自建 | 配置文件（dp 的位置） | 预期天空开阔 | 有 fix，但经纬度没有地理意义 |
 
-`dp` 与 `dp_bt_s16` 两行是在 bundle `20261127-d30691e` 上实测的结果；其余各行是根据接收机的工作方式推得，没有在 bundle 上实测。
+附带的四行是在 bundle `20261130-3596856` 上实测的结果；其余各行是根据接收机的工作方式推得，没有实测。
 
-总结：**附带的两个场景都是室内扫描。它们会发布 GNSS，但只有在门口室外或勾选 *sky always open* 时才有 fix。要做真正的户外 GNSS 测试，请构建一个 OpenStreetMap 场景。**
+总结：**户外 GNSS 请用 `scenes/osm_tucheng`；要从 dp 大楼室内走到街上，请用 `scenes/osm_tucheng_dp`。`scenes/dp` 与 `scenes/dp_bt_s16` 是室内扫描：它们会发布 GNSS，但只有在门口室外或勾选 *sky always open* 时才有 fix。**
 
 **设置**
 
@@ -242,4 +246,4 @@ docker compose exec quadsim /opt/quadsim.run shell     # 在容器内使用 ros2
 | "[quadsim tui] needs a terminal" | TUI 不是在终端里启动的（例如经过管道或脚本） |
 | 选了 G23 之后，场景列表里少了某个场景 | 场景是旧格式（`[vN: ideal base only]`）：重新构建场景，或改用 ideal base |
 
-打包版不包含：`g2_deploy_rs` 控制器、`Maps/` 原始地图，以及 OpenStreetMap 场景。
+打包版不包含：`g2_deploy_rs` 控制器与 `Maps/` 原始地图。

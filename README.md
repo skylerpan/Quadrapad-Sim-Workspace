@@ -55,7 +55,7 @@ The container uses `--net=host` and the same DDS settings as WebRvizLite: Cyclon
 ## Standalone bundle (no Docker)
 User manual for the bundle (features, menus, which scenes have GNSS): [English](docs/manual.md) | [繁體中文](docs/manual.zh-TW.md) | [简体中文](docs/manual.zh-CN.md).
 
-`pixi run bundle` packs everything a run needs into one self-extracting file, `dist/quadsim-<yyyymmdd>-<sha>-linux-<arch>.run`. It contains ROS 2 Humble from [RoboStack](https://robostack.github.io/) (pixi-pack of `pixi.toml`'s default env), MuJoCo, open3d, the livox CustomMsg, the app with `scenes/dp` and `scenes/dp_bt_s16` (`BUNDLE_SCENES` overrides the list), and the G23 controller (SyncAI-Device-MotorControl `robotdog_control` + its models and ONNX Runtime). It needs Linux with glibc >= 2.35 (Ubuntu 22.04+) on the same arch, and nothing else is installed.
+`pixi run bundle` packs everything a run needs into one self-extracting file, `dist/quadsim-<yyyymmdd>-<sha>-linux-<arch>.run`. It contains ROS 2 Humble from [RoboStack](https://robostack.github.io/) (pixi-pack of `pixi.toml`'s default env), MuJoCo, open3d, the livox CustomMsg, the app with `scenes/dp`, `scenes/dp_bt_s16` and the OSM scenes `scenes/osm_tucheng` and `scenes/osm_tucheng_dp` (`BUNDLE_SCENES` overrides the list), and the G23 controller (SyncAI-Device-MotorControl `robotdog_control` + its models and ONNX Runtime). It needs Linux with glibc >= 2.35 (Ubuntu 22.04+) on the same arch, and nothing else is installed.
 ```bash
 # build (this machine's arch; Docker is used here only to build the controller with docker/build_g23.sh)
 pixi run bundle                                     # also: pixi run test, pixi run sim [args] from the checkout

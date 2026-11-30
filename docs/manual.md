@@ -6,7 +6,7 @@ This manual covers the packaged version of quadsim: one self-extracting file, `q
 
 ## 1. What you get and what you need
 
-The `.run` file carries ROS 2 Humble (RoboStack), MuJoCo, the simulator, the scene builder, the G23 controller (`robotdog_control`, its models and ONNX Runtime), the livox `CustomMsg` package and two ready-made scenes.
+The `.run` file carries ROS 2 Humble (RoboStack), MuJoCo, the simulator, the scene builder, the G23 controller (`robotdog_control`, its models and ONNX Runtime), the livox `CustomMsg` package and four ready-made scenes.
 
 | Requirement | Value |
 |---|---|
@@ -26,7 +26,7 @@ Choose **Run simulation**, keep the defaults, press `<Start>` and then `<Run>`. 
 
 <img src="img/tui.gif" width="800" alt="The TUI: the Settings form, the Run form, the sim starting, and a Build form">
 
-*The GIF was recorded from a source checkout, so it shows scenes that are not in the bundle.*
+*The GIF was recorded from a source checkout (Docker backend); the bundle shows the same menus and runs the commands directly.*
 
 ## 3. Features
 
@@ -138,6 +138,7 @@ New scenes are written to `<ver>/app/scenes/`. Names and paths may not contain s
 ./quadsim-<ver>.run                                              # default: G23 on scenes/dp, web viewer on 8755
 ./quadsim-<ver>.run --scene scenes/dp_bt_s16 robot.behavior=rl_him robot.collision_pool=512 robot.collision_margin=0.4
 ./quadsim-<ver>.run --scene scenes/dp robot.type=ideal ros.publish_gt_tf=true
+./quadsim-<ver>.run --scene scenes/osm_tucheng spawn=null gnss.rtk=true      # outdoor GNSS scene, at the scene's own spawn
 ./quadsim-<ver>.run --no-web --duration 60 --rtf 0               # headless, 60 s of sim time, as fast as possible
 ./quadsim-<ver>.run shell ros2 topic hz /robot01/livox/lidar
 ```
@@ -160,6 +161,8 @@ New scenes are written to `<ver>/app/scenes/`. Names and paths may not contain s
 |---|---|
 | `scenes/dp` | the dp building, scanned, 0.2 m voxels; the default |
 | `scenes/dp_bt_s16` | the same building at 0.1 m with synthetic 16 cm stairs; use `rl_him` and the stair collision preset |
+| `scenes/osm_tucheng` | streets and buildings from OpenStreetMap, 1 km half side, with its own GNSS datum. It has its own frame: on the command line add `spawn=null` (the TUI picks *Scene default* for you) |
+| `scenes/osm_tucheng_dp` | the same OpenStreetMap area laid around the dp scan, in dp's frame, with its own GNSS datum |
 
 **How GNSS works here.** GNSS is not switched on per scene. The receiver runs in every scene and publishes `/robot01/gnss/fix` and `/robot01/gnss/fix_velocity`. Two things differ between scenes:
 
@@ -172,14 +175,15 @@ New scenes are written to `<ver>/app/scenes/`. Names and paths may not contain s
 |---|---|---|---|---|
 | `scenes/dp` | yes | config (dp's real location) | **no fix** at the default spawn (indoors); a fix at spawn `gate` (outdoors) | limited: outdoors at the gate, or with *sky always open* |
 | `scenes/dp_bt_s16` | yes | config (same frame as `dp`) | **no fix** at the default spawn; a fix at spawn `gate` | limited, as `dp` |
-| OpenStreetMap scene, tagged `[geo]` | no, build it in the TUI | its own, from the centre you enter | a fix in open streets, blocked near and under buildings | **yes: the outdoor GNSS scene** |
-| OpenStreetMap around a scan, tagged `[geo]` | no, build it in the TUI | its own, aligned to the scan | a fix outdoors, none indoors | **yes: indoor to outdoor transitions** |
+| `scenes/osm_tucheng` `[geo]` | yes | its own | **a fix** at the scene's spawn (open street) | **yes: the outdoor GNSS scene** |
+| `scenes/osm_tucheng_dp` `[geo]` | yes | its own, aligned to the dp scan | **no fix** at the default spawn (inside dp); a fix at spawn `gate` | **yes: indoor to outdoor transitions** |
+| an OpenStreetMap scene you build, tagged `[geo]` | no, build it in the TUI | its own, from the centre you enter | a fix in open streets, blocked near and under buildings | yes |
 | your own map file | no, build it in the TUI | config (dp's location) | depends on the roof | positions are only meaningful if the map is in dp's frame |
 | synthetic slope | no, build it in the TUI | config (dp's location) | open sky expected | a fix, but the coordinates mean nothing geographically |
 
-The `dp` and `dp_bt_s16` rows were measured on bundle `20261127-d30691e`; the other rows follow from how the receiver works and were not measured on a bundle.
+The four bundled rows were measured on bundle `20261130-3596856`; the other rows follow from how the receiver works and were not measured.
 
-In short: **both bundled scenes are indoor scans. They publish GNSS, but you get a fix only outdoors at the gate or with *sky always open*. For real outdoor GNSS work, build an OpenStreetMap scene.**
+In short: **use `scenes/osm_tucheng` for outdoor GNSS, and `scenes/osm_tucheng_dp` to walk from inside the dp building out to the street. `scenes/dp` and `scenes/dp_bt_s16` are indoor scans: they publish GNSS, but you get a fix only outdoors at the gate or with *sky always open*.**
 
 **Settings**
 
@@ -242,4 +246,4 @@ Settings go in `compose/.env`: `QUADSIM_RUN` (path to the `.run`), `QUADSIM_ARGS
 | "[quadsim tui] needs a terminal" | the TUI was started without a terminal (a pipe or a script) |
 | a scene is missing from the list when the G23 is selected | the scene has an old format (`[vN: ideal base only]`): rebuild it or use the ideal base |
 
-Not included in the bundle: the `g2_deploy_rs` controller, the `Maps/` source maps and the OpenStreetMap scenes.
+Not included in the bundle: the `g2_deploy_rs` controller and the `Maps/` source maps.

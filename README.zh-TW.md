@@ -55,7 +55,7 @@ QUADSIM_GUI=1 docker/run.sh "rviz2 -d rviz/quadsim.rviz --ros-args -p use_sim_ti
 ## 免 Docker 單檔執行
 打包版的使用手冊（功能、選單、哪些場景有 GNSS）：[English](docs/manual.md) | [繁體中文](docs/manual.zh-TW.md) | [简体中文](docs/manual.zh-CN.md)。
 
-`pixi run bundle` 會把執行需要的東西全部打包成一個自解壓檔 `dist/quadsim-<yyyymmdd>-<sha>-linux-<arch>.run`，內容包括：[RoboStack](https://robostack.github.io/) 的 ROS 2 Humble（用 pixi-pack 打包 `pixi.toml` 的 default 環境）、MuJoCo、open3d、livox CustomMsg、程式本體加上 `scenes/dp` 和 `scenes/dp_bt_s16`（`BUNDLE_SCENES` 可改清單），以及 G23 控制器（SyncAI-Device-MotorControl 的 `robotdog_control` 和它的模型、ONNX Runtime）。目標機器只要是同架構、glibc 2.35 以上的 Linux（Ubuntu 22.04 以上），不用另外安裝任何東西。
+`pixi run bundle` 會把執行需要的東西全部打包成一個自解壓檔 `dist/quadsim-<yyyymmdd>-<sha>-linux-<arch>.run`，內容包括：[RoboStack](https://robostack.github.io/) 的 ROS 2 Humble（用 pixi-pack 打包 `pixi.toml` 的 default 環境）、MuJoCo、open3d、livox CustomMsg、程式本體加上 `scenes/dp`、`scenes/dp_bt_s16` 和 OSM 場景 `scenes/osm_tucheng`、`scenes/osm_tucheng_dp`（`BUNDLE_SCENES` 可改清單），以及 G23 控制器（SyncAI-Device-MotorControl 的 `robotdog_control` 和它的模型、ONNX Runtime）。目標機器只要是同架構、glibc 2.35 以上的 Linux（Ubuntu 22.04 以上），不用另外安裝任何東西。
 ```bash
 # 打包（打的是本機的架構；docker 只用在 docker/build_g23.sh 編控制器）
 pixi run bundle                                     # 另有 pixi run test、pixi run sim [參數]（直接從 checkout 跑）
