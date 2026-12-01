@@ -45,7 +45,7 @@ DDS 條件：CycloneDDS（`RMW_IMPLEMENTATION=rmw_cyclonedds_cpp`）、domain 1�
 
 要在同一台機器上另外起一個不互相干擾的 sim（例如跑測試時），給不同的 domain：`ROS_DOMAIN_ID=77 docker/run.sh ...`。
 
-### 1.1 免 Docker：pixi 環境與單檔 `.run`（PoC）
+### 1.1 免 Docker：pixi 環境與單檔 `.run`
 
 `pixi.toml` 用 RoboStack（prefix.dev 上的 conda-forge 套件）提供 ROS 2 Humble，跟容器是兩條並行的路，docker 流程完全不變。pixi 安裝在使用者目錄，裝法：`curl -fsSL https://pixi.sh/install.sh | sh`，打包還需要 `pixi global install -c https://prefix.dev/conda-forge pixi-pack`。
 
@@ -53,7 +53,8 @@ DDS 條件：CycloneDDS（`RMW_IMPLEMENTATION=rmw_cyclonedds_cpp`）、domain 1�
 |---|---|
 | `pixi run test` | 單元測試，結果跟容器內相同（會先 build livox CustomMsg 到 `build/livox/`） |
 | `pixi run sim [參數]` | 從 checkout 直接跑 sim，參數和 `scripts/run_sim.sh` 一樣；控制器預設用 `../SyncAI-Device-MotorControl` |
-| `pixi run bundle` | 產出 `dist/quadsim-<版本>-linux-<arch>.run`，加上給 Mac 用的 `dist/compose/`；場景預設帶 `scenes/dp` 和 `scenes/dp_bt_s16`，`BUNDLE_SCENES="scenes/a scenes/b"` 可改 |
+| `pixi run bundle` | 產出 `dist/quadsim-<版本>-linux-<arch>.run`，加上給 Mac 用的 `dist/compose/`；場景預設帶 `scenes/dp`、`scenes/dp_bt_s16`、`scenes/osm_tucheng`、`scenes/osm_tucheng_dp`，`BUNDLE_SCENES="scenes/a scenes/b"` 可改 |
+| `pixi run release` | 把最新的 `.run`（或參數指定的那個）連同三語使用手冊 `docs/manual*.md`、`compose/`、`README.txt` 和打包腳本包成 `dist/quadsim-<版本>-linux-<arch>.tar.gz`（`packaging/make_release.sh`）；`.run` 本身已壓縮，gzip 只是把檔案包在一起 |
 
 `.run` 第一次執行會在 `${QUADSIM_HOME:-~/.local/share/quadsim}/<版本>` 解壓。安裝程序用 flock 鎖住，`.complete` 最後才寫，所以裝到一半中斷的話，下次會整個重做；`--reinstall` 可強制重裝。
 
@@ -355,6 +356,34 @@ docker/run.sh "python3 -m quadsim.sim_node --help"
 | `--viewer` | 開 MuJoCo viewer（需要 `QUADSIM_GUI=1`，見第 4 章） |
 | `--no-web` | 不開瀏覽器 viewer（預設開在 8755 埠，見 [4.1](#41-瀏覽器-viewerviser預設開)；等同 `web.enabled=false`） |
 | `key=value ...` | 任何設定檔欄位的覆寫（見第 9 章） |
+
+### 3.0 選單介面（`scripts/tui.sh`）
+不想記指令時用選單操作，畫面是置中的視窗、`<按鈕>`、紫色配色。它只用 Python 標準函式庫（`curses`），不加任何相依（畫面元件是 `quadsim/mininewt/`，一個精簡版的 newt，和模擬本身無關）；每個動作在執行前都會顯示實際要跑的指令，所以也可以拿來查指令怎麼寫。
+
+```bash
+scripts/tui.sh                  # checkout：有 quadsim Docker 映像檔就走 Docker，否則走目前的 Python 環境
+pixi run sim tui                # pixi 環境
+./quadsim-<ver>-linux-<arch>.run tui    # 單檔 bundle
+#   --backend docker|native     強制指定執行方式
+#   --profile <name>            指定要載入並持續更新的設定檔（預設 last）
+```
+按鍵：Tab / Shift-Tab 逐一走過每個欄位與按鈕；上下鍵在欄位之間移動，走過最後一欄（或清單的最後一列）就到預設按鈕；左右鍵從欄位或清單跳到按鈕列（右鍵到預設按鈕、左鍵到第一顆），在按鈕列上則左右移動；Enter 按下按鈕、選取清單列、打開 `<下拉選單>`，在輸入欄則跳到下一欄（最後一欄跳到預設按鈕）；空白鍵切換 `[X]` 勾選框；PgUp / PgDn 捲動；Esc 取消或返回。滑鼠：點清單列、按鈕、勾選框、下拉選單、輸入欄都有作用，滾輪捲動；因此要用滑鼠選取畫面上的文字時請按住 Shift 再拖曳。從某個視窗開出來的視窗會疊在它上面。模擬執行中按 Ctrl-C 停止，再按 Enter 回選單。終端機至少要 60×16；256 色終端機是紫色配色，8 色退回洋紅，沒有顏色或設了 `NO_COLOR` 時用反白與粗體。
+
+| 選單 | 內容 | 實際執行 |
+|---|---|---|
+| Run simulation | 一頁表單：機器人（G23 / ideal，G23 才有 behaviour 欄）、場景（只列建好的；G23 只列 format 3）、出生點（設定檔預設 / 場景預設 / `spawns` 裡的名稱）、地圖配色，以及功能勾選（GNSS RTK、天空永遠開闊、瀏覽器 viewer、MuJoCo 視窗、真值 TF、PointCloud2、樓梯碰撞設定）。換場景時出生點與樓梯碰撞設定會跟著套用該場景的預設。`<Start>` 後先看確認視窗再 `<Run>` | `scripts/run_sim.sh …`，native 時是 `python -m quadsim.launch …` |
+| Run last | 用上次的選擇直接到確認視窗 | 同上 |
+| Build scene | 每種來源一頁表單：地圖檔（`Maps/` 裡的 `.pcd` / `.bt` / `.ot` 或自己輸入路徑，三種配方：1:1 不壓平、壓平、樓梯配方）、OpenStreetMap（`LAT LON` 或 streets.gl 網址 + 半徑，可選疊在某個掃描場景周圍）、合成斜坡、合成樓梯（既有場景 + `config/stairs_*.yaml`） | `pcd2sim.build_scene`、`pcd2sim.osm_scene`、`scripts/make_slope.py`、`scripts/make_stairs.py` |
+| Settings | 一頁表單：ROS domain ID、CycloneDDS 設定檔、機器人 namespace；`<Topics...>` `<Frames...>` 逐項改名稱，`<Profiles...>` 另存 / 載入 / 刪除 / 重設 | 變成環境變數與 `ros.topics.*` / `ros.frames.*` 覆寫，不改 `config/sim.yaml` |
+
+設定存在 `${XDG_CONFIG_HOME:-~/.config}/quadsim/tui/<name>.json`。Settings 表單按 `<OK>` 才寫入目前的設定檔，`<Cancel>` 或 Esc 放棄這次的修改（載入別的設定檔、重設也一樣要按 `<OK>` 才生效）；Run 表單按 `<Start>` 時會記住這次的選擇。幾個細節：
+- **Namespace**：一次把目前 namespace 底下的 topic、frame 和瀏覽器 viewer 的路徑 topic（`web.path_topic`）改到新的 namespace；只有和 `config/sim.yaml` 不同的名稱才會變成覆寫參數。把某一項改回預設值就是取消那一項。
+- **DDS**：Docker 走 `ROS_DOMAIN_ID` / `CYCLONEDDS_CONFIG`（只能選 `conf/` 底下的檔案）；native 走 `ROS_DOMAIN_ID` 加 `--dds-config`，另外可以選任意路徑的 XML 或不用設定檔（Cyclone 預設值）。設定檔的 `Domain Id` 和 domain ID 不一致時，確認視窗會顯示和啟動器相同的警告。
+- **Docker 只看得到 checkout**：地圖檔要放在 checkout 裡（例如 `Maps/`）；native 可以用任意路徑。
+- **bundle**：不含 `Maps/`，地圖檔請輸入路徑；新場景建在 bundle 的 `app/scenes/` 底下，`--reinstall` 或換版本後要重建。
+- **OSM**：第一次建某個場景名稱時要連網下載，資料存在 `Maps/<場景名>/`，之後重用。
+- 場景名稱、路徑、topic 名稱都不能有空白或引號。
+- G23 控制器用預設的 UDP 埠（遙控通道 40020）時，同一台機器一次只能跑一個 G23 模擬；第二個會在啟動時因為埠被占用而結束（ideal 機器人不受影響，瀏覽器 viewer 的埠被占用時會自動換下一個）。
 
 ### 3.1 機器人類型（`robot.type`）
 

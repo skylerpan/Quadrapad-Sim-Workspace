@@ -4,14 +4,14 @@
 # (docker/build_g23.sh, SyncAI-Device-MotorControl at $MOTORCONTROL_REPO, default ../SyncAI-Device-MotorControl).
 #   <ver> = <yyyymmdd>-<git short sha>[-dirty]
 # Payload: bin/quadsim, app/ (tracked quadsim, pcd2sim, config, conf, robot, scripts + the scenes in $BUNDLE_SCENES,
-# default scenes/dp and scenes/dp_bt_s16, + the livox CustomMsg build), controller/mc (robotdog_control, models/, onnxruntime: what it opens at run time),
+# default scenes/dp, scenes/dp_bt_s16 and the two OSM scenes with a GNSS datum, + the livox CustomMsg build), controller/mc (robotdog_control, models/, onnxruntime: what it opens at run time),
 # environment.tar (pixi-pack of the default env) and a static pixi-unpack. Staging in dist/.tmp, removed on success.
 set -euo pipefail
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
 MC="$(cd "${MOTORCONTROL_REPO:-$REPO/../SyncAI-Device-MotorControl}" && pwd)"
 PIXI_HOME="${PIXI_HOME:-$HOME/.pixi}"
 PIXI_PACK="${PIXI_PACK:-$PIXI_HOME/bin/pixi-pack}"
-read -r -a SCENES <<< "${BUNDLE_SCENES:-scenes/dp scenes/dp_bt_s16}"
+read -r -a SCENES <<< "${BUNDLE_SCENES:-scenes/dp scenes/dp_bt_s16 scenes/osm_tucheng scenes/osm_tucheng_dp}"
 ARCH="$(uname -m)"
 case "$ARCH" in
   aarch64) PLATFORM=linux-aarch64 ;;
